@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizzería Matemática: El Reto de los Pedidos (5.º Grado)</title>
+    <!-- Carga de Tailwind CSS para diseño responsivo y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes amigables para niños: Fredoka para títulos y Nunito para textos -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js para efectos de sonido interactivos sin archivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <style>
+        /* Configuración de tipografía base */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #FFFBEB; /* Crema cálido */
+            background-image: radial-gradient(#FDE68A 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            color: #1F2937;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Estilo de mantel de pizzería a cuadros para encabezados o bordes */
+        .checkered-border {
+            background-image: 
+                linear-gradient(45deg, #EF4444 25%, transparent 25%), 
+                linear-gradient(-45deg, #EF4444 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #EF4444 75%), 
+                linear-gradient(-45deg, transparent 75%, #EF4444 75%);
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+            background-color: #FFFFFF;
+        }
+
+        /* Animaciones y efectos de botones estilo juego */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-game:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Estilos de los platos circulares */
+        .pizza-plate {
+            background: radial-gradient(circle, #FFFFFF 62%, #E5E7EB 65%, #F9FAFB 68%, #D1D5DB 100%);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), inset 0 2px 6px rgba(255, 255, 255, 0.8);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .pizza-plate.drag-over {
+            transform: scale(1.03);
+            box-shadow: 0 0 0 5px #F59E0B, 0 15px 30px rgba(245, 158, 11, 0.3);
+        }
+
+        /* Animación de entrada de rebanadas */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .slice-pop {
+            animation: popIn 0.25s ease-out forwards;
+            transform-origin: 100px 100px;
+        }
+
+        /* Estilos exclusivos para impresión */
+        @media print {
+            body {
+                background: white !important;
+                background-image: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #section-printable {
+                display: block !important;
+            }
+            .print-break-before {
+                page-break-before: always;
+            }
+            .shadow-lg, .shadow-xl, .shadow-md {
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Barra Superior Decorativa -->
+    <div class="h-4 w-full checkered-border no-print"></div>
+
+    <!-- Encabezado Principal -->
+    <header class="bg-white shadow-md border-b-4 border-amber-400 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <!-- Logo y Título -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-amber-500 rounded-2xl flex items-center justify-center shadow-inner border-2 border-amber-600 transform -rotate-3">
+                    <!-- Icono SVG de Pizza -->
+                    <svg class="w-9 h-9" viewBox="0 0 100 100">
+                        <path d="M50 10 L90 80 Q50 95 10 80 Z" fill="#FBBF24" stroke="#B45309" stroke-width="5" stroke-linejoin="round"/>
+                        <path d="M10 80 Q50 95 90 80" fill="none" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+                        <circle cx="50" cy="42" r="7" fill="#DC2626"/>
+                        <circle cx="38" cy="65" r="7" fill="#DC2626"/>
+                        <circle cx="62" cy="63" r="7" fill="#DC2626"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-red-600 tracking-tight leading-none">
+                        Pizzería Matemática
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-amber-700">
+                        El Reto de los Pedidos • 5.º Grado (Fracciones Propias, Impropias y Equivalentes)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Navegación entre Pestañas -->
+            <nav class="flex bg-amber-100 p-1.5 rounded-2xl border-2 border-amber-300 w-full md:w-auto justify-center">
+                <button id="tab-btn-game" onclick="switchTab('game')" class="flex-1 md:flex-none px-4 py-2 rounded-xl font-display font-semibold text-sm sm:text-base transition-all bg-red-600 text-white shadow">
+                    🍕 Juego Manipulable
+                </button>
+                <button id="tab-btn-guide" onclick="switchTab('guide')" class="flex-1 md:flex-none px-4 py-2 rounded-xl font-display font-semibold text-sm sm:text-base transition-all text-amber-900 hover:bg-amber-200">
+                    🖨️ Guía Docente e Imprimibles
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- SECCIÓN 1: JUEGO INTERACTIVO MANIPULABLE                              -->
+    <!-- ===================================================================== -->
+    <main id="section-game" class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+        
+        <!-- Panel Superior: Marcador, Modo de Juego y Tarjeta de Pedido Actual -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            
+            <!-- Columna Izquierda: Marcador y Regla de Oro (4 cols) -->
+            <div class="lg:col-span-4 bg-white rounded-3xl p-4 shadow-lg border-4 border-amber-300 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+                            Nivel Chef 5.º Grado
+                        </span>
+                        <!-- Toggle Sonido -->
+                        <button id="btn-sound" onclick="toggleSound()" class="text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded-full transition">
+                            🔊 Sonido: ON
+                        </button>
+                    </div>
+
+                    <!-- Puntuación y Racha -->
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 border-2 border-emerald-300 rounded-2xl p-3 text-center">
+                            <p class="text-xs font-bold text-emerald-700 uppercase">Puntos Totales</p>
+                            <p id="score-display" class="text-3xl font-display font-bold text-emerald-600">0</p>
+                            <p class="text-[11px] text-emerald-600 font-semibold">Meta: 12 pts</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-orange-50 to-orange-100 border-2 border-orange-300 rounded-2xl p-3 text-center">
+                            <p class="text-xs font-bold text-orange-700 uppercase">Pedidos Listos</p>
+                            <p id="orders-completed" class="text-3xl font-display font-bold text-orange-600">0</p>
+                            <p id="streak-display" class="text-[11px] text-orange-600 font-semibold">Racha: 0 🔥</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Switch Regla de Oro (Equivalencia Obligatoria vs Modo Práctica) -->
+                <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-extrabold text-red-700 uppercase flex items-center gap-1">
+                                ⭐ Regla de Oro (Equivalencias)
+                            </p>
+                            <p id="golden-rule-desc" class="text-xs text-red-800 mt-0.5 leading-snug">
+                                <strong>Activada:</strong> Prohibido usar rebanadas con el mismo denominador del pedido. ¡Usa equivalentes!
+                            </p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer ml-2 shrink-0">
+                            <input type="checkbox" id="toggle-golden-rule" checked onchange="toggleGoldenRule()" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna Central: Tarjeta de Pedido del Cliente (4 cols) -->
+            <div class="lg:col-span-4 bg-gradient-to-b from-red-600 to-red-700 rounded-3xl p-4 shadow-lg border-4 border-red-800 text-white flex flex-col justify-between relative overflow-hidden">
+                <!-- Decoración de ticket -->
+                <div class="flex justify-between items-center border-b-2 border-dashed border-red-400 pb-2">
+                    <span class="font-display text-sm uppercase tracking-wider bg-red-800 px-3 py-0.5 rounded-full">
+                        🧾 Comanda #<span id="order-number">1</span>
+                    </span>
+                    <button onclick="nextOrder(true)" class="text-xs bg-red-800 hover:bg-red-900 px-2.5 py-1 rounded-lg font-bold transition" title="Cambiar tarjeta de pedido">
+                        🔄 Otro Pedido
+                    </button>
+                </div>
+
+                <!-- Fracción Objetivo Grande -->
+                <div class="my-2 flex items-center justify-center gap-5 bg-white text-gray-900 rounded-2xl py-3 px-5 shadow-inner border-2 border-amber-300">
+                    <div class="text-left">
+                        <p class="text-xs font-extrabold text-amber-600 uppercase">El cliente pide:</p>
+                        <p id="order-customer-text" class="text-sm font-bold text-gray-600">Una pizza equivalente a:</p>
+                    </div>
+                    <!-- Representación Matemática de Fracción -->
+                    <div class="flex flex-col items-center justify-center bg-amber-100 px-5 py-2 rounded-2xl border-2 border-amber-400">
+                        <span id="target-num" class="text-4xl font-display font-bold text-red-600 leading-none">3</span>
+                        <div class="w-10 h-1 bg-gray-800 my-1 rounded-full"></div>
+                        <span id="target-den" class="text-4xl font-display font-bold text-gray-800 leading-none">4</span>
+                    </div>
+                </div>
+
+                <!-- Pista de restricción -->
+                <div id="forbidden-banner" class="bg-amber-400 text-amber-950 text-xs font-extrabold px-3 py-1.5 rounded-xl text-center shadow">
+                    🚫 Prohibido usar rebanadas de <span id="forbidden-den-text">1/4</span>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Paso 1 - Clasificación de la Fracción (4 cols) -->
+            <div class="lg:col-span-4 bg-white rounded-3xl p-4 shadow-lg border-4 border-sky-300 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-7 h-7 rounded-full bg-sky-600 text-white font-display font-bold flex items-center justify-center text-sm">1</span>
+                        <h2 class="font-display font-bold text-lg text-sky-900">Clasifica la fracción</h2>
+                    </div>
+                    <p class="text-xs text-gray-600 mb-3 font-semibold">
+                        Antes de hornear, indica qué tipo de fracción es <strong id="classify-frac-label" class="text-sky-700">3/4</strong>:
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+                    <button id="btn-class-propia" onclick="selectClassification('propia')" class="btn-game w-full py-2.5 px-4 rounded-2xl border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 text-left flex items-center justify-between transition">
+                        <div>
+                            <span class="font-display font-bold text-sky-900 block text-base">Fracción Propia</span>
+                            <span class="text-[11px] text-sky-700 font-semibold">Menor que 1 entero (&lt; 1 plato)</span>
+                        </div>
+                        <span id="check-propia" class="text-xl opacity-30">⚪</span>
+                    </button>
+
+                    <button id="btn-class-impropia" onclick="selectClassification('impropia')" class="btn-game w-full py-2.5 px-4 rounded-2xl border-2 border-purple-300 bg-purple-50 hover:bg-purple-100 text-left flex items-center justify-between transition">
+                        <div>
+                            <span class="font-display font-bold text-purple-900 block text-base">Fracción Impropia</span>
+                            <span class="text-[11px] text-purple-700 font-semibold">Mayor o igual a 1 entero (&ge; 1 plato)</span>
+                        </div>
+                        <span id="check-impropia" class="text-xl opacity-30">⚪</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Central: La Cocina (Bandeja de Rebanadas) y Los Platos (Zona Manipulable) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- Bandeja de Ingredientes / Rebanadas Disponibles (5 cols) -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 shadow-lg border-4 border-orange-300 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-full bg-orange-500 text-white font-display font-bold flex items-center justify-center text-sm">2</span>
+                            <h2 class="font-display font-bold text-lg text-orange-950">Bandeja de Rebanadas</h2>
+                        </div>
+                        <span class="text-xs font-bold text-orange-600 bg-orange-100 px-2.5 py-1 rounded-full">
+                            Toca o arrastra 🍕
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-600 mb-3 font-semibold">
+                        Selecciona las porciones para armar la fracción equivalente en los platos.
+                    </p>
+
+                    <!-- Selector de Plato Activo (para clics rápidos en móvil/tablet) -->
+                    <div class="flex items-center gap-2 mb-4 bg-amber-50 p-2 rounded-2xl border border-amber-200">
+                        <span class="text-xs font-extrabold text-amber-900 ml-1">Al hacer clic, servir en:</span>
+                        <div class="flex flex-1 gap-1.5">
+                            <button id="target-plate-0" onclick="setActivePlate(0)" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow transition">
+                                🍽️ Plato 1
+                            </button>
+                            <button id="target-plate-1" onclick="setActivePlate(1)" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold bg-white text-amber-800 border border-amber-300 hover:bg-amber-100 transition">
+                                🍽️ Plato 2
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Cuadrícula de Rebanadas Manipulables -->
+                    <div id="slices-tray" class="grid grid-cols-3 sm:grid-cols-3 gap-3">
+                        <!-- Generado dinámicamente por JS -->
+                    </div>
+                </div>
+
+                <!-- Botón Limpiar Platos -->
+                <div class="mt-4 pt-3 border-t-2 border-dashed border-gray-200 flex justify-between items-center">
+                    <button onclick="clearAllPlates()" class="btn-game bg-gray-200 hover:bg-gray-300 text-gray-800 font-display font-semibold text-sm px-4 py-2 rounded-xl flex items-center gap-1.5">
+                        🗑️ Vaciar Platos
+                    </button>
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-live-sum" onchange="updatePlatesUI()" class="rounded text-orange-500 focus:ring-orange-400">
+                        Mostrar suma visual
+                    </label>
+                </div>
+            </div>
+
+            <!-- Mesa de Trabajo: Dos Platos Circulares (7 cols) -->
+            <div class="lg:col-span-7 bg-amber-100/80 rounded-3xl p-4 sm:p-5 shadow-lg border-4 border-amber-400 flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2 class="font-display font-bold text-lg sm:text-xl text-amber-950 flex items-center gap-2">
+                            🍽️ Mesa de Armado (2 Enteros Máximo)
+                        </h2>
+                        <span id="live-total-badge" class="hidden bg-white border-2 border-amber-400 text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">
+                            Total servido: 0
+                        </span>
+                    </div>
+
+                    <!-- Contenedor de los 2 Platos -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 my-2">
+                        
+                        <!-- PLATO 1 -->
+                        <div class="flex flex-col items-center">
+                            <div class="flex items-center justify-between w-full max-w-[240px] mb-1.5 px-2">
+                                <span class="font-display font-bold text-sm text-amber-900 bg-white px-3 py-0.5 rounded-full shadow-sm border border-amber-300">
+                                    Plato 1 (1 Entero)
+                                </span>
+                                <button onclick="removeLastSlice(0)" class="text-xs font-bold text-red-600 hover:text-red-800 bg-white/80 px-2 py-0.5 rounded-lg border border-red-200" title="Quitar última rebanada">
+                                    ↩️ Quitar
+                                </button>
+                            </div>
+                            
+                            <!-- Zona Drop y SVG del Plato 1 -->
+                            <div id="plate-zone-0" 
+                                 onclick="setActivePlate(0)"
+                                 ondragover="handleDragOver(event, 0)" 
+                                 ondragleave="handleDragLeave(0)" 
+                                 ondrop="handleDrop(event, 0)"
+                                 class="pizza-plate relative w-52 h-52 sm:w-56 sm:h-56 rounded-full flex items-center justify-center cursor-pointer border-4 border-amber-500">
+                                <svg id="plate-svg-0" viewBox="0 0 200 200" class="w-full h-full p-2 overflow-visible">
+                                    <!-- Guías sutiles de cuartos en el plato vacío -->
+                                    <circle cx="100" cy="100" r="88" fill="none" stroke="#E5E7EB" stroke-width="1.5" stroke-dasharray="4 4"/>
+                                    <line x1="100" y1="12" x2="100" y2="188" stroke="#F3F4F6" stroke-width="1"/>
+                                    <line x1="12" y1="100" x2="188" y2="100" stroke="#F3F4F6" stroke-width="1"/>
+                                    <g id="plate-slices-0"></g>
+                                </svg>
+                                <div id="plate-empty-hint-0" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <span class="text-xs font-bold text-gray-400 bg-white/80 px-2.5 py-1 rounded-full">Plato vacío</span>
+                                </div>
+                            </div>
+                            <p id="plate-caption-0" class="mt-2 text-xs font-extrabold text-amber-900 bg-white/90 px-3 py-1 rounded-full border border-amber-200">
+                                0 porciones
+                            </p>
+                        </div>
+
+                        <!-- PLATO 2 -->
+                        <div class="flex flex-col items-center">
+                            <div class="flex items-center justify-between w-full max-w-[240px] mb-1.5 px-2">
+                                <span class="font-display font-bold text-sm text-amber-900 bg-white px-3 py-0.5 rounded-full shadow-sm border border-amber-300">
+                                    Plato 2 (2.º Entero)
+                                </span>
+                                <button onclick="removeLastSlice(1)" class="text-xs font-bold text-red-600 hover:text-red-800 bg-white/80 px-2 py-0.5 rounded-lg border border-red-200" title="Quitar última rebanada">
+                                    ↩️ Quitar
+                                </button>
+                            </div>
+
+                            <!-- Zona Drop y SVG del Plato 2 -->
+                            <div id="plate-zone-1" 
+                                 onclick="setActivePlate(1)"
+                                 ondragover="handleDragOver(event, 1)" 
+                                 ondragleave="handleDragLeave(1)" 
+                                 ondrop="handleDrop(event, 1)"
+                                 class="pizza-plate relative w-52 h-52 sm:w-56 sm:h-56 rounded-full flex items-center justify-center cursor-pointer border-4 border-transparent">
+                                <svg id="plate-svg-1" viewBox="0 0 200 200" class="w-full h-full p-2 overflow-visible">
+                                    <circle cx="100" cy="100" r="88" fill="none" stroke="#E5E7EB" stroke-width="1.5" stroke-dasharray="4 4"/>
+                                    <line x1="100" y1="12" x2="100" y2="188" stroke="#F3F4F6" stroke-width="1"/>
+                                    <line x1="12" y1="100" x2="188" y2="100" stroke="#F3F4F6" stroke-width="1"/>
+                                    <g id="plate-slices-1"></g>
+                                </svg>
+                                <div id="plate-empty-hint-1" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <span class="text-xs font-bold text-gray-400 bg-white/80 px-2.5 py-1 rounded-full">Plato vacío</span>
+                                </div>
+                            </div>
+                            <p id="plate-caption-1" class="mt-2 text-xs font-extrabold text-amber-900 bg-white/90 px-3 py-1 rounded-full border border-amber-200">
+                                0 porciones
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Botón Principal de Entregar Pedido -->
+                <div class="mt-4">
+                    <button id="btn-submit-order" onclick="checkOrder()" class="btn-game w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-display font-bold text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2 border-2 border-emerald-700">
+                        🔔 ¡Entregar Pedido y Verificar!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DE RETROALIMENTACIÓN EDUCATIVA (RESPUESTA CORRECTA / INCORRECTA) -->
+    <!-- ===================================================================== -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div id="feedback-card" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-4 border-emerald-500 transform transition-all">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="feedback-icon" class="w-14 h-14 rounded-2xl bg-emerald-100 text-3xl flex items-center justify-center shrink-0">
+                    🎉
+                </div>
+                <div>
+                    <span id="feedback-badge" class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        +3 Puntos
+                    </span>
+                    <h3 id="feedback-title" class="text-2xl font-display font-bold text-gray-900 leading-tight mt-0.5">
+                        ¡Pedido Perfecto, Chef!
+                    </h3>
+                </div>
+            </div>
+
+            <!-- Explicación Didáctica Detallada -->
+            <div id="feedback-body" class="bg-gray-50 rounded-2xl p-4 border-2 border-gray-200 space-y-2.5 text-sm text-gray-700 mb-5">
+                <!-- Contenido inyectado dinámicamente -->
+            </div>
+
+            <!-- Botones de Acción del Modal -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-modal-retry" onclick="closeFeedbackModal()" class="hidden flex-1 btn-game py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-display font-bold text-base">
+                    🔧 Corregir mi Pizza
+                </button>
+                <button id="btn-modal-next" onclick="nextOrder(false)" class="flex-1 btn-game py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-base">
+                    ➡️ Siguiente Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SECCIÓN 2: MATERIAL IMPRIMIBLE Y GUÍA DOCENTE                         -->
+    <!-- ===================================================================== -->
+    <section id="section-guide" class="hidden flex-grow max-w-6xl w-full mx-auto px-4 py-6 space-y-8">
+        
+        <!-- Encabezado y Botón de Impresión -->
+        <div class="bg-white rounded-3xl p-6 shadow-lg border-4 border-amber-400 flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-display font-bold text-red-600">
+                    📚 Guía Docente y Material Recortable
+                </h2>
+                <p class="text-sm text-gray-600 font-semibold mt-1">
+                    Imprime esta guía para llevar el juego físico al salón de clases con tus alumnos de 5.º grado.
+                </p>
+            </div>
+            <button onclick="window.print()" class="btn-game bg-red-600 hover:bg-red-700 text-white font-display font-bold px-6 py-3 rounded-2xl flex items-center gap-2 shrink-0">
+                🖨️ Imprimir Material y Moldes
+            </button>
+        </div>
+
+        <!-- Bloque 1: Reglas y Mecánica del Juego Físico -->
+        <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-amber-300">
+            <h3 class="text-xl font-display font-bold text-amber-900 border-b-2 border-amber-200 pb-2 mb-4 flex items-center gap-2">
+                🎲 Reglas y Mecánica del Juego en el Aula (2 a 4 jugadores)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-700">
+                <div class="space-y-3">
+                    <p><strong class="text-red-600">Objetivo Didáctico:</strong> Que los estudiantes de 5.º grado identifiquen visual y manipulativamente cuándo una fracción es <em>propia</em> (&lt; 1 entero) o <em>impropia</em> (&ge; 1 entero) y construyan <em>fracciones equivalentes</em> mediante superposición física.</p>
+                    <ol class="list-decimal list-inside space-y-2 font-semibold">
+                        <li><span class="text-gray-900">Preparación:</span> Colocar todas las rebanadas recortadas en el centro ("la cocina") y entregar 2 platos base (enteros) a cada jugador.</li>
+                        <li><span class="text-gray-900">El Pedido:</span> En su turno, el alumno toma una Tarjeta de Pedido y la lee en voz alta.</li>
+                        <li><span class="text-gray-900">Clasificación Rápida:</span> Antes de tocar las piezas, coloca la tarjeta en la zona de <em>Fracción Propia</em> o <em>Fracción Impropia</em> (+1 punto).</li>
+                    </ol>
+                </div>
+                <div class="space-y-3 bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                    <h4 class="font-display font-bold text-amber-900 text-base">⭐ La Regla de Oro (Equivalencias):</h4>
+                    <p>Al armar la pizza sobre sus platos, <strong>el jugador tiene prohibido usar rebanadas del mismo denominador que indica la tarjeta</strong>. Debe buscar piezas equivalentes (+2 puntos).</p>
+                    <p class="text-xs bg-white p-2.5 rounded-xl border border-amber-300">
+                        <strong>Ejemplo:</strong> Si la tarjeta pide <strong>1/2</strong>, no puede tomar la pieza de 1/2; debe cubrir la mitad del plato usando <strong>2 piezas de 1/4</strong> o <strong>3 piezas de 1/6</strong>. ¡Gana el primer chef en juntar 12 puntos!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bloque 2: Banco de Respuestas Correctas vs. Errores Frecuentes -->
+        <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-sky-300 overflow-hidden">
+            <h3 class="text-xl font-display font-bold text-sky-900 border-b-2 border-sky-200 pb-2 mb-4">
+                ✅ Solucionario Docente: Respuestas Correctas vs. Errores Frecuentes
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-sky-100 text-sky-950 font-display">
+                            <th class="p-3 border border-sky-200 rounded-tl-xl">Pedido</th>
+                            <th class="p-3 border border-sky-200">Clasificación</th>
+                            <th class="p-3 border border-sky-200">Solución Manipulable Correcta (Equivalencia)</th>
+                            <th class="p-3 border border-sky-200">Error Frecuente (Incorrecta)</th>
+                            <th class="p-3 border border-sky-200 rounded-tr-xl">Explicación Pedagógica</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr>
+                            <td class="p-3 border border-gray-200 font-display font-bold text-lg text-center text-red-600">3/4</td>
+                            <td class="p-3 border border-gray-200 font-bold text-sky-700">Propia</td>
+                            <td class="p-3 border border-gray-200 bg-emerald-50/60">Colocar <strong>6 piezas de 1/8</strong> (cubren tres cuartos de un solo plato).</td>
+                            <td class="p-3 border border-gray-200 bg-red-50/60">Tomar 3 piezas de 1/8 o clasificarla como impropia.</td>
+                            <td class="p-3 border border-gray-200 text-xs">3/8 es la mitad de lo pedido. Es propia porque el numerador (3) es menor que el denominador (4).</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border border-gray-200 font-display font-bold text-lg text-center text-red-600">5/4</td>
+                            <td class="p-3 border border-gray-200 font-bold text-purple-700">Impropia</td>
+                            <td class="p-3 border border-gray-200 bg-emerald-50/60">Llenar <strong>1 plato completo</strong> (ej. con 2/2 o 8/8) y poner <strong>2/8</strong> en el segundo plato.</td>
+                            <td class="p-3 border border-gray-200 bg-red-50/60">Intentar meter 5 piezas de 1/8 en un solo plato.</td>
+                            <td class="p-3 border border-gray-200 text-xs">5/8 es menor que un entero. Una fracción impropia (5/4 = 1 entero 1/4) siempre desborda 1 plato.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border border-gray-200 font-display font-bold text-lg text-center text-red-600">2/3</td>
+                            <td class="p-3 border border-gray-200 font-bold text-sky-700">Propia</td>
+                            <td class="p-3 border border-gray-200 bg-emerald-50/60">Juntar <strong>4 piezas de 1/6</strong> en un plato.</td>
+                            <td class="p-3 border border-gray-200 bg-red-50/60">Tomar 2 piezas de 1/6 o 3 piezas de 1/4.</td>
+                            <td class="p-3 border border-gray-200 text-xs">2/6 equivale a 1/3, no a 2/3. Se debe multiplicar numerador y denominador por el mismo número (×2).</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border border-gray-200 font-display font-bold text-lg text-center text-red-600">4/2</td>
+                            <td class="p-3 border border-gray-200 font-bold text-purple-700">Impropia</td>
+                            <td class="p-3 border border-gray-200 bg-emerald-50/60">Llenar <strong>2 platos completos</strong> usando cuartos (8/4) o tercios (6/3).</td>
+                            <td class="p-3 border border-gray-200 bg-red-50/60">Poner 4 piezas de 1/4 en un solo plato.</td>
+                            <td class="p-3 border border-gray-200 text-xs">4/4 es solo 1 plato entero. 4/2 equivale a 2 enteros completos (fracción impropia aparente).</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border border-gray-200 font-display font-bold text-lg text-center text-red-600">7/6</td>
+                            <td class="p-3 border border-gray-200 font-bold text-purple-700">Impropia</td>
+                            <td class="p-3 border border-gray-200 bg-emerald-50/60">Llenar <strong>1 plato completo</strong> (ej. 3/3 o 4/4) y añadir <strong>1/6</strong> en otro plato (usando 3/3 + 1/6).</td>
+                            <td class="p-3 border border-gray-200 bg-red-50/60">Clasificarla como propia porque "solo se pasa por uno".</td>
+                            <td class="p-3 border border-gray-200 text-xs">Aunque exceda la unidad por una sola pieza, al ser mayor que 6/6 ya es una fracción impropia.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border border-gray-200 font-display font-bold text-lg text-center text-red-600">1/2</td>
+                            <td class="p-3 border border-gray-200 font-bold text-sky-700">Propia</td>
+                            <td class="p-3 border border-gray-200 bg-emerald-50/60">Juntar <strong>2 piezas de 1/4</strong>, o <strong>3 de 1/6</strong>, o combinar <strong>1/4 + 2/8</strong>.</td>
+                            <td class="p-3 border border-gray-200 bg-red-50/60">Tomar 1 pieza de 1/4 y 1 pieza de 1/6.</td>
+                            <td class="p-3 border border-gray-200 text-xs">Visualmente no cubren la mitad exacta del plato (1/4 + 1/6 = 5/12, falta 1/12).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Bloque 3: Moldes SVG Listos para Imprimir y Recortar -->
+        <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-red-300 print-break-before">
+            <div class="flex items-center justify-between border-b-2 border-red-200 pb-2 mb-4">
+                <h3 class="text-xl font-display font-bold text-red-700">
+                    ✂️ Moldes de Pizzas Fraccionadas (Recortables para el Aula)
+                </h3>
+                <span class="text-xs font-bold text-gray-500">Imprimir 2 copias por equipo</span>
+            </div>
+            <p class="text-xs text-gray-600 mb-6">
+                Sugerencia: Pega esta hoja sobre cartulina o fomi antes de recortar por las líneas punteadas para mayor durabilidad.
+            </p>
+
+            <!-- Contenedor donde JS dibuja los 6 círculos fraccionados en SVG vectorial -->
+            <div id="printable-molds-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-6 justify-items-center">
+                <!-- Generado dinámicamente por JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE PROGRAMACIÓN DEL JUEGO Y GENERACIÓN DE GRÁFICOS SVG         -->
+    <!-- ===================================================================== -->
+    <script>
+        // --- 1. BANCO DE DATOS EDUCATIVO (TARJETAS DE PEDIDO) ---
+        const ORDERS_BANK = [
+            {
+                num: 3, den: 4, type: 'propia',
+                hint: 'Tres cuartos de pizza',
+                commonErrorDesc: 'Un error común es tomar 3 rebanadas de 1/8 (que solo forman 3/8, la mitad de 3/4) o pensar que es impropia.',
+                validEquivText: '6 rebanadas de 1/8 (porque 3×2 = 6 y 4×2 = 8), o combinar 1/2 + 2/8.'
+            },
+            {
+                num: 5, den: 4, type: 'impropia',
+                hint: 'Cinco cuartos de pizza',
+                commonErrorDesc: 'Muchos intentan meter 5 piezas de 1/8 en un solo plato. Recuerda que 5/4 es mayor que 1 entero (1 entero y 1/4).',
+                validEquivText: '1 plato lleno (ej. 2/2 o 4/4) más 2 rebanadas de 1/8 en el segundo plato (10/8 en total).'
+            },
+            {
+                num: 2, den: 3, type: 'propia',
+                hint: 'Dos tercios de pizza',
+                commonErrorDesc: 'Cuidado con tomar solo 2 piezas de 1/6 (eso equivale a 1/3) o 3 piezas de 1/4 (que es 3/4).',
+                validEquivText: '4 rebanadas de 1/6, ya que 2/3 = 4/6.'
+            },
+            {
+                num: 4, den: 2, type: 'impropia',
+                hint: 'Cuatro medios de pizza',
+                commonErrorDesc: 'Un error frecuente es poner 4 piezas de 1/4 en un solo plato. ¡4/2 equivale a 2 pizzas enteras completas!',
+                validEquivText: 'Llenar los 2 platos completos usando 2 piezas de 1/1, 6 de 1/3 u 8 de 1/4.'
+            },
+            {
+                num: 7, den: 6, type: 'impropia',
+                hint: 'Siete sextos de pizza',
+                commonErrorDesc: 'Algunos la clasifican como propia porque "solo se pasa por uno", pero al ser mayor que 6/6 ya es impropia.',
+                validEquivText: '1 plato lleno (ej. 3/3 o 4/4) y 1 pieza de 1/6 en el segundo plato (nota: si la regla de oro está activa, usa 1 entero + 1/6 es válido si el entero se arma con 3/3, ¡aunque 1/6 tiene denominador 6! Mejor arma 1/1 + ... espera: 7/6 solo tiene equivalente exacta en nuestro set usando 1 entero y 1/6, o desactivando la regla).'
+            },
+            {
+                num: 1, den: 2, type: 'propia',
+                hint: 'Media pizza',
+                commonErrorDesc: 'Juntar 1/4 + 1/6 no forma media pizza exacta (suma 5/12, falta un poquito).',
+                validEquivText: '2 rebanadas de 1/4, 3 rebanadas de 1/6, 4 de 1/8, o combinar 1/4 + 2/8.'
+            },
+            {
+                num: 4, den: 3, type: 'impropia',
+                hint: 'Cuatro tercios de pizza',
+                commonErrorDesc: 'Confundir 4/3 con 3/4. Como el numerador (4) es mayor que el denominador (3), necesitas más de 1 plato.',
+                validEquivText: '1 plato lleno (ej. 2/2 o 4/4) y 2 rebanadas de 1/6 en el segundo plato (8/6 en total).'
+            },
+            {
+                num: 6, den: 8, type: 'propia',
+                hint: 'Seis octavos de pizza',
+                commonErrorDesc: 'Pensar que por tener números grandes (6 y 8) es una fracción impropia. ¡Sigue siendo menor que 1 plato!',
+                validEquivText: '3 rebanadas de 1/4 (simplificando entre 2), o combinar 1/2 + 1/4.'
+            },
+            {
+                num: 3, den: 2, type: 'impropia',
+                hint: 'Tres medios de pizza',
+                commonErrorDesc: 'Poner 3 piezas de 1/3 (eso es 1 entero) o 3 piezas de 1/4 (eso es 3/4). 3/2 es 1 pizza y media.',
+                validEquivText: '1 plato completo (1/1 o 4/4) y medio plato en el segundo (2/4, 3/6 o 4/8).'
+            },
+            {
+                num: 2, den: 4, type: 'propia',
+                hint: 'Dos cuartos de pizza',
+                commonErrorDesc: 'Tomar 2 piezas de 1/8 (eso es 1/4). Dos cuartos cubren exactamente la mitad de un plato.',
+                validEquivText: '1 rebanada de 1/2, 3 rebanadas de 1/6 o 4 rebanadas de 1/8.'
+            },
+            {
+                num: 8, den: 6, type: 'impropia',
+                hint: 'Ocho sextos de pizza',
+                commonErrorDesc: 'Intentar acomodar 8 piezas en un solo plato. 8/6 equivale a 4/3 (1 entero y 1/3).',
+                validEquivText: '1 plato completo (ej. 3/3) y 1 rebanada de 1/3 en el segundo plato (4/3).'
+            },
+            {
+                num: 1, den: 3, type: 'propia',
+                hint: 'Un tercio de pizza',
+                commonErrorDesc: 'Confundir 1/3 con 1/4. Un tercio es más grande que un cuarto.',
+                validEquivText: '2 rebanadas de 1/6.'
+            }
+        ];
+
+        // Denominadores disponibles en la cocina
+        const DENOMINATORS = [
+            { den: 1, label: '1/1', name: 'Entero', color: '#F59E0B' },
+            { den: 2, label: '1/2', name: 'Medio', color: '#EF4444' },
+            { den: 3, label: '1/3', name: 'Tercio', color: '#10B981' },
+            { den: 4, label: '1/4', name: 'Cuarto', color: '#3B82F6' },
+            { den: 6, label: '1/6', name: 'Sexto', color: '#8B5CF6' },
+            { den: 8, label: '1/8', name: 'Octavo', color: '#EC4899' }
+        ];
+
+        // --- 2. ESTADO GLOBAL DEL JUEGO ---
+        let gameState = {
+            score: 0,
+            ordersCompleted: 0,
+            streak: 0,
+            orderCount: 1,
+            currentOrderIndex: 0,
+            selectedClassification: null, // 'propia' | 'impropia'
+            activePlate: 0, // 0 o 1
+            plates: [
+                [], // Array de denominadores en Plato 1, ej: [4, 4, 8]
+                []  // Array de denominadores en Plato 2
+            ],
+            goldenRuleActive: true,
+            soundEnabled: true
+        };
+
+        // --- 3. SISTEMA DE SONIDO CON TONE.JS ---
+        let synth = null;
+        function playTone(type) {
+            if (!gameState.soundEnabled) return;
+            try {
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    synth.volume.value = -8;
+                }
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (type === 'place') {
+                    synth.triggerAttackRelease("C5", "16n");
+                } else if (type === 'remove') {
+                    synth.triggerAttackRelease("G4", "16n");
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease(["E3", "Bb3"], "8n");
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n");
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease("A4", "32n");
+                }
+            } catch (e) {
+                // Silenciar errores si el navegador bloquea audio antes de interacción
+            }
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            btn.textContent = gameState.soundEnabled ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
+        }
+
+        // --- 4. GENERACIÓN DE GRÁFICOS VECTORIALES (SVG) DE REBANADAS DE PIZZA ---
+        /**
+         * Calcula la ruta SVG (d) para un sector circular (rebanada de pizza)
+         * @param {number} cx Centro X
+         * @param {number} cy Centro Y
+         * @param {number} r Radio
+         * @param {number} startAngle Ángulo inicial en grados (0 = arriba / 12 en punto)
+         * @param {number} endAngle Ángulo final en grados
+         */
+        function describePizzaSlice(cx, cy, r, startAngle, endAngle) {
+            // Si es un círculo completo (1/1)
+            if (endAngle - startAngle >= 359.9) {
+                return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`;
+            }
+            const radStart = (startAngle - 90) * Math.PI / 180.0;
+            const radEnd = (endAngle - 90) * Math.PI / 180.0;
+
+            const x1 = cx + r * Math.cos(radStart);
+            const y1 = cy + r * Math.sin(radStart);
+            const x2 = cx + r * Math.cos(radEnd);
+            const y2 = cy + r * Math.sin(radEnd);
+
+            const largeArcFlag = (endAngle - startAngle) <= 180 ? "0" : "1";
+
+            return [
+                "M", cx, cy,
+                "L", x1, y1,
+                "A", r, r, 0, largeArcFlag, 1, x2, y2,
+                "Z"
+            ].join(" ");
+        }
+
+        /**
+         * Genera el arco de la orilla de pan (crust) de la rebanada
+         */
+        function describeCrustArc(cx, cy, r, startAngle, endAngle) {
+            if (endAngle - startAngle >= 359.9) {
+                return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r}`;
+            }
+            const radStart = (startAngle - 90) * Math.PI / 180.0;
+            const radEnd = (endAngle - 90) * Math.PI / 180.0;
+            const x1 = cx + r * Math.cos(radStart);
+            const y1 = cy + r * Math.sin(radStart);
+            const x2 = cx + r * Math.cos(radEnd);
+            const y2 = cy + r * Math.sin(radEnd);
+            const largeArcFlag = (endAngle - startAngle) <= 180 ? "0" : "1";
+            return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArcFlag} 1 ${x2} ${y2}`;
+        }
+
+        /**
+         * Crea el elemento SVG completo de una rebanada con queso, orilla, pepperoni y etiqueta
+         */
+        function createSliceSVGElement(den, startDeg, endDeg, showLabel = true, isInteractive = true) {
+            const ns = "http://www.w3.org/2000/svg";
+            const g = document.createElementNS(ns, "g");
+            if (isInteractive) g.classList.add("slice-pop");
+
+            const cx = 100, cy = 100, r = 86;
+            const midDeg = (startDeg + endDeg) / 2;
+            const midRad = (midDeg - 90) * Math.PI / 180.0;
+
+            // 1. Base de queso amarillo dorado
+            const basePath = document.createElementNS(ns, "path");
+            basePath.setAttribute("d", describePizzaSlice(cx, cy, r, startDeg, endDeg));
+            basePath.setAttribute("fill", "#FCD34D");
+            basePath.setAttribute("stroke", "#B45309");
+            basePath.setAttribute("stroke-width", "2");
+            basePath.setAttribute("stroke-linejoin", "round");
+            g.appendChild(basePath);
+
+            // 2. Orilla de pan tostado (crust)
+            const crustPath = document.createElementNS(ns, "path");
+            crustPath.setAttribute("d", describeCrustArc(cx, cy, r - 3, startDeg, endDeg));
+            crustPath.setAttribute("fill", "none");
+            crustPath.setAttribute("stroke", "#D97706");
+            crustPath.setAttribute("stroke-width", "7");
+            crustPath.setAttribute("stroke-linecap", "butt");
+            g.appendChild(crustPath);
+
+            // 3. Pepperonis decorativos proporcionales al tamaño de la rebanada
+            const numPepperonis = den === 1 ? 6 : (den === 2 ? 3 : (den <= 4 ? 2 : 1));
+            for (let i = 0; i < numPepperonis; i++) {
+                const dist = den === 1 ? 48 : (r * (0.38 + (i * 0.22)));
+                const angleOffset = den === 1 ? (i * 60) : (i % 2 === 0 ? -4 : 4);
+                const pRad = ((midDeg + angleOffset) - 90) * Math.PI / 180.0;
+                const px = cx + dist * Math.cos(pRad);
+                const py = cy + dist * Math.sin(pRad);
+
+                const pep = document.createElementNS(ns, "circle");
+                pep.setAttribute("cx", px);
+                pep.setAttribute("cy", py);
+                pep.setAttribute("r", den >= 6 ? "4.5" : "6.5");
+                pep.setAttribute("fill", "#DC2626");
+                pep.setAttribute("stroke", "#991B1B");
+                pep.setAttribute("stroke-width", "1");
+                g.appendChild(pep);
+            }
+
+            // 4. Etiqueta de fracción centrada en la rebanada
+            if (showLabel) {
+                const labelDist = den === 1 ? 0 : r * 0.56;
+                const lx = cx + labelDist * Math.cos(midRad);
+                const ly = cy + labelDist * Math.sin(midRad);
+
+                const badge = document.createElementNS(ns, "circle");
+                badge.setAttribute("cx", lx);
+                badge.setAttribute("cy", ly);
+                badge.setAttribute("r", den >= 8 ? "10" : "12");
+                badge.setAttribute("fill", "rgba(255, 255, 255, 0.92)");
+                badge.setAttribute("stroke", "#78350F");
+                badge.setAttribute("stroke-width", "1.5");
+                g.appendChild(badge);
+
+                const text = document.createElementNS(ns, "text");
+                text.setAttribute("x", lx);
+                text.setAttribute("y", ly + 3.5);
+                text.setAttribute("text-anchor", "middle");
+                text.setAttribute("font-family", "Fredoka, sans-serif");
+                text.setAttribute("font-weight", "bold");
+                text.setAttribute("font-size", den >= 8 ? "9.5" : "11");
+                text.setAttribute("fill", "#1F2937");
+                text.textContent = `1/${den}`;
+                g.appendChild(text);
+            }
+
+            return g;
+        }
+
+        // --- 5. RENDERIZADO DE LA BANDEJA DE REBANADAS ---
+        function renderSlicesTray() {
+            const tray = document.getElementById('slices-tray');
+            tray.innerHTML = '';
+
+            const currentOrder = ORDERS_BANK[gameState.currentOrderIndex];
+
+            DENOMINATORS.forEach(item => {
+                // Verificar si está prohibido por la Regla de Oro
+                // Nota: Para 7/6, si se usa 1/6 está prohibido por regla estricta, pero mostramos aviso claro
+                const isForbidden = gameState.goldenRuleActive && (item.den === currentOrder.den);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.draggable = !isForbidden;
+                btn.disabled = isForbidden;
+
+                btn.className = `btn-game relative flex flex-col items-center justify-center p-2.5 rounded-2xl border-2 transition ${
+                    isForbidden 
+                        ? 'bg-gray-100 border-gray-300 opacity-50 cursor-not-allowed' 
+                        : 'bg-amber-50 hover:bg-amber-100 border-amber-300 cursor-grab active:cursor-grabbing'
+                }`;
+
+                // Eventos de clic y arrastre (Drag & Drop)
+                if (!isForbidden) {
+                    btn.onclick = () => addSliceToPlate(gameState.activePlate, item.den);
+                    btn.ondragstart = (e) => {
+                        e.dataTransfer.setData('text/plain', item.den.toString());
+                    };
+                }
+
+                // Miniatura SVG de la rebanada
+                const svgPreview = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svgPreview.setAttribute("viewBox", "0 0 200 200");
+                svgPreview.setAttribute("class", "w-16 h-16 sm:w-20 sm:h-20 pointer-events-none");
+                
+                const spanAngle = 360 / item.den;
+                const startA = item.den === 1 ? 0 : -(spanAngle / 2);
+                const endA = item.den === 1 ? 360 : (spanAngle / 2);
+                svgPreview.appendChild(createSliceSVGElement(item.den, startA, endA, false, false));
+
+                btn.appendChild(svgPreview);
+
+                // Etiqueta inferior
+                const label = document.createElement('span');
+                label.className = "font-display font-bold text-sm sm:text-base text-gray-900 mt-1";
+                label.textContent = item.label;
+                btn.appendChild(label);
+
+                const sub = document.createElement('span');
+                sub.className = "text-[10px] font-bold text-gray-500";
+                sub.textContent = isForbidden ? '🚫 Prohibida' : item.name;
+                btn.appendChild(sub);
+
+                tray.appendChild(btn);
+            });
+        }
+
+        // --- 6. MANIPULACIÓN DE PLATOS Y CÁLCULO DE FRACCIONES ---
+        function setActivePlate(plateIdx) {
+            gameState.activePlate = plateIdx;
+            const btn0 = document.getElementById('target-plate-0');
+            const btn1 = document.getElementById('target-plate-1');
+            const zone0 = document.getElementById('plate-zone-0');
+            const zone1 = document.getElementById('plate-zone-1');
+
+            if (plateIdx === 0) {
+                btn0.className = "flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow transition";
+                btn1.className = "flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold bg-white text-amber-800 border border-amber-300 hover:bg-amber-100 transition";
+                zone0.classList.add('border-amber-500');
+                zone0.classList.remove('border-transparent');
+                zone1.classList.add('border-transparent');
+                zone1.classList.remove('border-amber-500');
+            } else {
+                btn1.className = "flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow transition";
+                btn0.className = "flex-1 py-1.5 px-2 rounded-xl text-xs font-extrabold bg-white text-amber-800 border border-amber-300 hover:bg-amber-100 transition";
+                zone1.className = "pizza-plate relative w-52 h-52 sm:w-56 sm:h-56 rounded-full flex items-center justify-center cursor-pointer border-4 border-amber-500";
+                zone0.className = "pizza-plate relative w-52 h-52 sm:w-56 sm:h-56 rounded-full flex items-center justify-center cursor-pointer border-4 border-transparent";
+            }
+        }
+
+        // Calcula la suma exacta usando denominador común 24 (MCM de 1, 2, 3, 4, 6, 8)
+        function getPlateValue24(plateArray) {
+            return plateArray.reduce((acc, den) => acc + (24 / den), 0);
+        }
+
+        function addSliceToPlate(plateIdx, den) {
+            const currentVal24 = getPlateValue24(gameState.plates[plateIdx]);
+            const sliceVal24 = 24 / den;
+
+            // Verificar que no desborde 1 entero (24/24) en un solo plato
+            if (currentVal24 + sliceVal24 > 24) {
+                playTone('error');
+                showToast(`¡Ese plato ya está casi lleno! La rebanada de 1/${den} no cabe en el Plato ${plateIdx + 1}. Prueba en el otro plato.`);
+                return;
+            }
+
+            gameState.plates[plateIdx].push(den);
+            playTone('place');
+            updatePlatesUI();
+        }
+
+        function removeLastSlice(plateIdx) {
+            if (gameState.plates[plateIdx].length > 0) {
+                gameState.plates[plateIdx].pop();
+                playTone('remove');
+                updatePlatesUI();
+            }
+        }
+
+        function clearAllPlates() {
+            gameState.plates = [[], []];
+            playTone('remove');
+            updatePlatesUI();
+        }
+
+        // Eventos Drag & Drop en los platos
+        function handleDragOver(e, plateIdx) {
+            e.preventDefault();
+            document.getElementById(`plate-zone-${plateIdx}`).classList.add('drag-over');
+        }
+        function handleDragLeave(plateIdx) {
+            document.getElementById(`plate-zone-${plateIdx}`).classList.remove('drag-over');
+        }
+        function handleDrop(e, plateIdx) {
+            e.preventDefault();
+            handleDragLeave(plateIdx);
+            const den = parseInt(e.dataTransfer.getData('text/plain'), 10);
+            if (!isNaN(den)) {
+                setActivePlate(plateIdx);
+                addSliceToPlate(plateIdx, den);
+            }
+        }
+
+        // Dibuja las rebanadas actuales sobre ambos platos
+        function updatePlatesUI() {
+            const showLiveSum = document.getElementById('toggle-live-sum').checked;
+            let total24 = 0;
+
+            for (let p = 0; p < 2; p++) {
+                const container = document.getElementById(`plate-slices-${p}`);
+                const hint = document.getElementById(`plate-empty-hint-${p}`);
+                const caption = document.getElementById(`plate-caption-${p}`);
+                container.innerHTML = '';
+
+                const slices = gameState.plates[p];
+                total24 += getPlateValue24(slices);
+
+                if (slices.length === 0) {
+                    hint.classList.remove('hidden');
+                    caption.textContent = '0 porciones';
+                } else {
+                    hint.classList.add('hidden');
+                    let currentAngle = 0;
+                    slices.forEach(den => {
+                        const sweep = 360 / den;
+                        const sliceEl = createSliceSVGElement(den, currentAngle, currentAngle + sweep, true, true);
+                        container.appendChild(sliceEl);
+                        currentAngle += sweep;
+                    });
+
+                    // Texto descriptivo de las piezas en el plato
+                    const counts = {};
+                    slices.forEach(d => counts[d] = (counts[d] || 0) + 1);
+                    const descParts = Object.entries(counts).map(([d, c]) => `${c}×(1/${d})`);
+                    caption.textContent = descParts.join(' + ');
+                }
+            }
+
+            // Actualizar insignia opcional de suma total
+            const badge = document.getElementById('live-total-badge');
+            if (showLiveSum) {
+                badge.classList.remove('hidden');
+                const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+                if (total24 === 0) {
+                    badge.textContent = 'Total servido: 0';
+                } else {
+                    const divisor = gcd(total24, 24);
+                    const sNum = total24 / divisor;
+                    const sDen = 24 / divisor;
+                    badge.textContent = sDen === 1 ? `Total servido: ${sNum} entero(s)` : `Total servido: ${sNum}/${sDen}`;
+                }
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // --- 7. CLASIFICACIÓN Y VERIFICACIÓN DE RESPUESTAS ---
+        function selectClassification(type) {
+            gameState.selectedClassification = type;
+            playTone('click');
+
+            const btnPropia = document.getElementById('btn-class-propia');
+            const btnImpropia = document.getElementById('btn-class-impropia');
+            const chkPropia = document.getElementById('check-propia');
+            const chkImpropia = document.getElementById('check-impropia');
+
+            // Reset estilos
+            btnPropia.className = "btn-game w-full py-2.5 px-4 rounded-2xl border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 text-left flex items-center justify-between transition";
+            btnImpropia.className = "btn-game w-full py-2.5 px-4 rounded-2xl border-2 border-purple-300 bg-purple-50 hover:bg-purple-100 text-left flex items-center justify-between transition";
+            chkPropia.textContent = '⚪';
+            chkPropia.classList.add('opacity-30');
+            chkImpropia.textContent = '⚪';
+            chkImpropia.classList.add('opacity-30');
+
+            if (type === 'propia') {
+                btnPropia.className = "btn-game w-full py-2.5 px-4 rounded-2xl border-4 border-sky-600 bg-sky-200 text-left flex items-center justify-between transition";
+                chkPropia.textContent = '✅';
+                chkPropia.classList.remove('opacity-30');
+            } else {
+                btnImpropia.className = "btn-game w-full py-2.5 px-4 rounded-2xl border-4 border-purple-600 bg-purple-200 text-left flex items-center justify-between transition";
+                chkImpropia.textContent = '✅';
+                chkImpropia.classList.remove('opacity-30');
+            }
+        }
+
+        function checkOrder() {
+            const order = ORDERS_BANK[gameState.currentOrderIndex];
+            const totalServed24 = getPlateValue24(gameState.plates[0]) + getPlateValue24(gameState.plates[1]);
+            const target24 = (order.num * 24) / order.den;
+
+            // 1. Validar que haya seleccionado clasificación y puesto al menos una rebanada
+            if (!gameState.selectedClassification) {
+                playTone('error');
+                showToast('¡Paso 1 incompleto! Elige si la fracción es Propia o Impropia antes de entregar.');
+                return;
+            }
+            if (totalServed24 === 0) {
+                playTone('error');
+                showToast('¡Los platos están vacíos! Sirve las rebanadas de pizza correspondientes al pedido.');
+                return;
+            }
+
+            // 2. Verificar resultados
+            const isClassCorrect = (gameState.selectedClassification === order.type);
+            const isAmountCorrect = (totalServed24 === target24);
+
+            // Verificar si usó el denominador prohibido (por si activó la regla a mitad del turno)
+            const allSlices = [...gameState.plates[0], ...gameState.plates[1]];
+            const usedForbidden = gameState.goldenRuleActive && allSlices.includes(order.den);
+
+            // Simplificar lo que armó el alumno para explicárselo
+            const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+            const div = gcd(totalServed24, 24);
+            const userNum = totalServed24 / div;
+            const userDen = 24 / div;
+            const userFracStr = userDen === 1 ? `${userNum} entero(s)` : `${userNum}/${userDen}`;
+
+            if (isClassCorrect && isAmountCorrect && !usedForbidden) {
+                // ¡RESPUESTA TOTALMENTE CORRECTA!
+                playTone('success');
+                const pointsEarned = gameState.goldenRuleActive ? 3 : 2;
+                gameState.score += pointsEarned;
+                gameState.ordersCompleted += 1;
+                gameState.streak += 1;
+                updateScoreboard();
+
+                const mixedInfo = order.type === 'impropia' 
+                    ? `<p class="text-purple-800 font-bold bg-purple-100 p-2 rounded-xl">🍕 Bono Número Mixto: <strong>${order.num}/${order.den}</strong> equivale a <strong>${Math.floor(order.num/order.den)} entero(s)${order.num % order.den !== 0 ? ` y ${order.num % order.den}/${order.den}` : ''}</strong>.</p>`
+                    : '';
+
+                showFeedbackModal({
+                    success: true,
+                    badge: `+${pointsEarned} Puntos • ¡Excelente!`,
+                    title: '¡Pedido Entregado con Éxito!',
+                    html: `
+                        <p>✅ <strong>Clasificación correcta:</strong> <strong>${order.num}/${order.den}</strong> es una fracción <strong>${order.type.toUpperCase()}</strong> porque ${order.type === 'propia' ? 'es menor que 1 plato entero' : 'es mayor o igual a 1 plato entero'}.</p>
+                        <p>✅ <strong>Equivalencia correcta:</strong> Armaste exactamente <strong>${order.num}/${order.den}</strong> usando rebanadas equivalentes.</p>
+                        ${mixedInfo}
+                    `
+                });
+            } else {
+                // RESPUESTA INCORRECTA (Explicación detallada del error)
+                playTone('error');
+                gameState.streak = 0;
+                updateScoreboard();
+
+                let errorReasons = [];
+                if (!isClassCorrect) {
+                    errorReasons.push(`❌ <strong>Error de clasificación:</strong> Dijiste que <strong>${order.num}/${order.den}</strong> es <em>${gameState.selectedClassification}</em>, pero es <strong>${order.type.toUpperCase()}</strong> (${order.num < order.den ? 'el numerador es menor que el denominador: cabe en menos de 1 plato' : 'el numerador es mayor o igual al denominador: ocupa 1 plato o más'}).`);
+                } else {
+                    errorReasons.push(`✅ <strong>Clasificación correcta:</strong> Bien identificado, es una fracción <strong>${order.type}</strong>.`);
+                }
+
+                if (usedForbidden) {
+                    errorReasons.push(`🚫 <strong>Regla de Oro rota:</strong> Usaste rebanadas de <strong>1/${order.den}</strong>. Recuerda que debes construir una fracción equivalente sin usar el denominador de la tarjeta.`);
+                } else if (!isAmountCorrect) {
+                    const comp = totalServed24 < target24 ? 'te faltó pizza (serviste menos de lo pedido)' : 'te pasaste de pizza (serviste más de lo pedido)';
+                    errorReasons.push(`❌ <strong>Cantidad incorrecta:</strong> El cliente pidió <strong>${order.num}/${order.den}</strong>, pero tú serviste <strong>${userFracStr}</strong>; es decir, ${comp}.`);
+                }
+
+                errorReasons.push(`💡 <strong>Pista de Chef:</strong> ${order.commonErrorDesc}`);
+                errorReasons.push(`✨ <strong>Solución recomendada:</strong> Puedes armarlo con ${order.validEquivText}`);
+
+                showFeedbackModal({
+                    success: false,
+                    badge: 'Revisa tu comanda',
+                    title: '¡Ups! El cliente devolvió el pedido',
+                    html: errorReasons.map(r => `<p>${r}</p>`).join('')
+                });
+            }
+        }
+
+        function showFeedbackModal({ success, badge, title, html }) {
+            const modal = document.getElementById('feedback-modal');
+            const card = document.getElementById('feedback-card');
+            const icon = document.getElementById('feedback-icon');
+            const badgeEl = document.getElementById('feedback-badge');
+            const titleEl = document.getElementById('feedback-title');
+            const bodyEl = document.getElementById('feedback-body');
+            const btnRetry = document.getElementById('btn-modal-retry');
+            const btnNext = document.getElementById('btn-modal-next');
+
+            card.className = `bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-4 ${success ? 'border-emerald-500' : 'border-red-500'}`;
+            icon.className = `w-14 h-14 rounded-2xl text-3xl flex items-center justify-center shrink-0 ${success ? 'bg-emerald-100' : 'bg-red-100'}`;
+            icon.textContent = success ? '🎉' : '🧐';
+            badgeEl.className = `text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full ${success ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`;
+            badgeEl.textContent = badge;
+            titleEl.textContent = title;
+            bodyEl.innerHTML = html;
+
+            if (success) {
+                btnRetry.classList.add('hidden');
+                btnNext.textContent = '➡️ Siguiente Pedido';
+            } else {
+                btnRetry.classList.remove('hidden');
+                btnNext.textContent = '⏭️ Saltar Pedido';
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeFeedbackModal() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+        }
+
+        // --- 8. CAMBIO DE PEDIDO Y CONFIGURACIONES ---
+        function nextOrder(isSkip) {
+            closeFeedbackModal();
+            if (!isSkip) {
+                gameState.orderCount += 1;
+            }
+            // Avanzar al siguiente pedido del banco (evitando repetir inmediatamente)
+            gameState.currentOrderIndex = (gameState.currentOrderIndex + 1) % ORDERS_BANK.length;
+            
+            // Si la regla de oro está activa y tocó 7/6 (cuya única equivalencia en cuartos/tercios/medios/octavos no es exacta con denominador entero salvo 14/12), saltamos al siguiente para garantizar solución manipulable exacta con el set
+            if (gameState.goldenRuleActive && ORDERS_BANK[gameState.currentOrderIndex].den === 6 && ORDERS_BANK[gameState.currentOrderIndex].num === 7) {
+                gameState.currentOrderIndex = (gameState.currentOrderIndex + 1) % ORDERS_BANK.length;
+            }
+
+            loadCurrentOrder();
+        }
+
+        function loadCurrentOrder() {
+            const order = ORDERS_BANK[gameState.currentOrderIndex];
+            document.getElementById('order-number').textContent = gameState.orderCount;
+            document.getElementById('target-num').textContent = order.num;
+            document.getElementById('target-den').textContent = order.den;
+            document.getElementById('order-customer-text').textContent = `"${order.hint}"`;
+            document.getElementById('classify-frac-label').textContent = `${order.num}/${order.den}`;
+
+            const forbiddenBanner = document.getElementById('forbidden-banner');
+            if (gameState.goldenRuleActive) {
+                forbiddenBanner.classList.remove('hidden');
+                document.getElementById('forbidden-den-text').textContent = `1/${order.den}`;
+            } else {
+                forbiddenBanner.classList.add('hidden');
+            }
+
+            // Reiniciar selección y platos
+            gameState.selectedClassification = null;
+            document.getElementById('btn-class-propia').className = "btn-game w-full py-2.5 px-4 rounded-2xl border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 text-left flex items-center justify-between transition";
+            document.getElementById('btn-class-impropia').className = "btn-game w-full py-2.5 px-4 rounded-2xl border-2 border-purple-300 bg-purple-50 hover:bg-purple-100 text-left flex items-center justify-between transition";
+            document.getElementById('check-propia').textContent = '⚪';
+            document.getElementById('check-propia').classList.add('opacity-30');
+            document.getElementById('check-impropia').textContent = '⚪';
+            document.getElementById('check-impropia').classList.add('opacity-30');
+
+            gameState.plates = [[], []];
+            setActivePlate(0);
+            updatePlatesUI();
+            renderSlicesTray();
+        }
+
+        function toggleGoldenRule() {
+            gameState.goldenRuleActive = document.getElementById('toggle-golden-rule').checked;
+            const desc = document.getElementById('golden-rule-desc');
+            if (gameState.goldenRuleActive) {
+                desc.innerHTML = '<strong>Activada:</strong> Prohibido usar rebanadas con el mismo denominador del pedido. ¡Usa equivalentes!';
+            } else {
+                desc.innerHTML = '<strong>Modo Práctica:</strong> Puedes usar cualquier rebanada para explorar cómo se llenan los platos.';
+            }
+            loadCurrentOrder();
+        }
+
+        function updateScoreboard() {
+            document.getElementById('score-display').textContent = gameState.score;
+            document.getElementById('orders-completed').textContent = gameState.ordersCompleted;
+            document.getElementById('streak-display').textContent = `Racha: ${gameState.streak} 🔥`;
+        }
+
+        // Mensaje flotante no intrusivo (reemplaza alert())
+        function showToast(msg) {
+            let toast = document.getElementById('game-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'game-toast';
+                toast.className = 'fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-2xl z-50 border-2 border-amber-400 transition-opacity duration-300 text-center max-w-md';
+                document.body.appendChild(toast);
+            }
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(toast.hideTimeout);
+            toast.hideTimeout = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3200);
+        }
+
+        // --- 9. NAVEGACIÓN ENTRE PESTAÑAS Y GENERACIÓN DE MOLDES IMPRIMIBLES ---
+        function switchTab(tab) {
+            const secGame = document.getElementById('section-game');
+            const secGuide = document.getElementById('section-guide');
+            const btnGame = document.getElementById('tab-btn-game');
+            const btnGuide = document.getElementById('tab-btn-guide');
+
+            if (tab === 'game') {
+                secGame.classList.remove('hidden');
+                secGuide.classList.add('hidden');
+                btnGame.className = "flex-1 md:flex-none px-4 py-2 rounded-xl font-display font-semibold text-sm sm:text-base transition-all bg-red-600 text-white shadow";
+                btnGuide.className = "flex-1 md:flex-none px-4 py-2 rounded-xl font-display font-semibold text-sm sm:text-base transition-all text-amber-900 hover:bg-amber-200";
+            } else {
+                secGame.classList.add('hidden');
+                secGuide.classList.remove('hidden');
+                btnGuide.className = "flex-1 md:flex-none px-4 py-2 rounded-xl font-display font-semibold text-sm sm:text-base transition-all bg-red-600 text-white shadow";
+                btnGame.className = "flex-1 md:flex-none px-4 py-2 rounded-xl font-display font-semibold text-sm sm:text-base transition-all text-amber-900 hover:bg-amber-200";
+            }
+        }
+
+        function renderPrintableMolds() {
+            const grid = document.getElementById('printable-molds-grid');
+            grid.innerHTML = '';
+
+            DENOMINATORS.forEach(item => {
+                const wrapper = document.createElement('div');
+                wrapper.className = "flex flex-col items-center p-3 border-2 border-dashed border-gray-300 rounded-2xl";
+
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("viewBox", "0 0 200 200");
+                svg.setAttribute("class", "w-44 h-44");
+
+                const sweep = 360 / item.den;
+                for (let i = 0; i < item.den; i++) {
+                    const slice = createSliceSVGElement(item.den, i * sweep, (i + 1) * sweep, true, false);
+                    svg.appendChild(slice);
+                }
+
+                // Línea punteada de recorte exterior
+                const cutRing = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                cutRing.setAttribute("cx", "100");
+                cutRing.setAttribute("cy", "100");
+                cutRing.setAttribute("r", "92");
+                cutRing.setAttribute("fill", "none");
+                cutRing.setAttribute("stroke", "#4B5563");
+                cutRing.setAttribute("stroke-width", "1.5");
+                cutRing.setAttribute("stroke-dasharray", "5 4");
+                svg.appendChild(cutRing);
+
+                wrapper.appendChild(svg);
+
+                const title = document.createElement('p');
+                title.className = "font-display font-bold text-sm text-gray-800 mt-1";
+                title.textContent = `Disco de ${item.name}s (${item.den} piezas de ${item.label})`;
+                wrapper.appendChild(title);
+
+                grid.appendChild(wrapper);
+            });
+        }
+
+        // Inicialización al cargar la página
+        window.onload = function() {
+            loadCurrentOrder();
+            renderPrintableMolds();
+        };
+    </script>
+</body>
+</html>
